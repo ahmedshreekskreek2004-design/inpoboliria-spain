@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Spain Real Estate</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <h1>Spain Real Estate Dashboard</h1>
+
+
+<form method="GET" action="/">
+
+    <label for="province">Provincia:</label>
+
+   
+
+       <select id="province" name="province"> 
+
+        <option value="">All provinces</option>
+
+        {% for p in provinces %}
+            <option value="{{ p }}">{{ p }}</option>
+        {% endfor %}
+    </select>
+
+
+    <label for="year">Año:</label>
+
+    <select id="year" name="year">
+
+        <option value="">All years</option>
+
+        {% for y in años %}
+            <option value="{{ y }}">{{ y }}</option>
+        {% endfor %}
+
+    </select>
+    <label for="regime">Tipo de vivienda:</label>
+
+<select id="regime" name="regime">
+    <option value="">Todos</option>
+    <option value="Libre">Libre</option>
+    <option value="Protegida">Protegida</option>
+</select>
+
+    <button type="submit">Search</button>
+
+</form>
+
+
+
+<div class="statistics">
+
+    <div class="stat-card">
+        <h3>Highest Price in {{ location_name }}</h3>
+        <p>{{ max_price if max_price is not none else "—" }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Average Price in {{ location_name }}</h3>
+        <p>{{ "%.2f"|format(average_price) if average_price is not none else "—" }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Lowest Price in {{ location_name }}</h3>
+        <p>{{ min_price if min_price is not none else "—" }}</p>
+    </div>
+
+</div>
+<div class="chart-container">
+
+    <h2>Property Prices Over 10 Years</h2>
+
+    <img
+        src="{{ url_for('static', filename=chart_path) }}"
+        alt="Property Prices Chart"
+    >
+
+</div>
+
+
+
+    <div class="table-container">
+
+        <table border="1">
+
+            <tr>
+                <th>Year</th>
+                <th>Quarter</th>
+                <th>Value</th>
+                <th>Regime</th>
+                <th>Province</th>
+            </tr>
+
+            {% for property in properties %}
+
+            <tr>
+                <td>{{ property['Año'] }}</td>
+                <td>{{ property['Trimestre'] }}</td>
+                <td>{{ property['Valor'] }}</td>
+                <td>{{ property['Régimen'] }}</td>
+                <td>{{ property['Provincia'] }}</td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+</body>
+</html>
