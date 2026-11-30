@@ -14,8 +14,8 @@ def create_chart(yearly_averages, location_name):
     plt.ylabel("Average Price")
 
     plt.grid(True)
-    plt.savefig("static/images/prices.png")
+    plt.savefig("static/prices.png")
 
     plt.close()
 
-    return "images/prices.png"
+    return "prices.png"

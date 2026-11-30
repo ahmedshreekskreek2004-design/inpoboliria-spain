@@ -1,119 +1,353 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
-    <title>Spain Real Estate</title>
+    <title>Mercado Inmobiliario en España</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
-    <h1>Spain Real Estate Dashboard</h1>
+    <h1>Panel del Mercado Inmobiliario en España</h1>
 
+    <form id="filter-form">
+        <label for="province">Provincia:</label>
 
-<form method="GET" action="/">
+        <select id="province" name="province">
+            <option value="">Todas las provincias</option>
 
-    <label for="province">Provincia:</label>
-
-   
-
-       <select id="province" name="province"> 
-
-        <option value="">All provinces</option>
-
-        {% for p in provinces %}
-            <option value="{{ p }}">{{ p }}</option>
-        {% endfor %}
-    </select>
-
-
-    <label for="year">Año:</label>
-
-    <select id="year" name="year">
-
-        <option value="">All years</option>
-
-        {% for y in años %}
-            <option value="{{ y }}">{{ y }}</option>
-        {% endfor %}
-
-    </select>
-    <label for="regime">Tipo de vivienda:</label>
-
-<select id="regime" name="regime">
-    <option value="">Todos</option>
-    <option value="Libre">Libre</option>
-    <option value="Protegida">Protegida</option>
-</select>
-
-    <button type="submit">Search</button>
-
-</form>
-
-
-
-<div class="statistics">
-
-    <div class="stat-card">
-        <h3>Highest Price in {{ location_name }}</h3>
-        <p>{{ max_price if max_price is not none else "—" }}</p>
-    </div>
-
-    <div class="stat-card">
-        <h3>Average Price in {{ location_name }}</h3>
-        <p>{{ "%.2f"|format(average_price) if average_price is not none else "—" }}</p>
-    </div>
-
-    <div class="stat-card">
-        <h3>Lowest Price in {{ location_name }}</h3>
-        <p>{{ min_price if min_price is not none else "—" }}</p>
-    </div>
-
-</div>
-<div class="chart-container">
-
-    <h2>Property Prices Over 10 Years</h2>
-
-    <img
-        src="{{ url_for('static', filename=chart_path) }}"
-        alt="Property Prices Chart"
-    >
-
-</div>
-
-
-
-    <div class="table-container">
-
-        <table border="1">
-
-            <tr>
-                <th>Year</th>
-                <th>Quarter</th>
-                <th>Value</th>
-                <th>Regime</th>
-                <th>Province</th>
-            </tr>
-
-            {% for property in properties %}
-
-            <tr>
-                <td>{{ property['Año'] }}</td>
-                <td>{{ property['Trimestre'] }}</td>
-                <td>{{ property['Valor'] }}</td>
-                <td>{{ property['Régimen'] }}</td>
-                <td>{{ property['Provincia'] }}</td>
-            </tr>
-
+            {% for p in provinces %}
+                <option value="{{ p }}">{{ p }}</option>
             {% endfor %}
+        </select>
 
-        </table>
+        <label for="year">Año:</label>
+
+        <select id="year" name="year">
+            <option value="">Todos los años</option>
+
+            {% for y in años %}
+                <option value="{{ y }}">{{ y }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="regime">Tipo de vivienda:</label>
+
+        <select id="regime" name="regime">
+            <option value="">Todos los tipos</option>
+            <option value="Libre">Vivienda libre</option>
+            <option value="Protegida">Vivienda protegida</option>
+        </select>
+
+        <button type="submit">Buscar</button>
+
+    </form>
+
+    <!-- Estadísticas -->
+ <div class="stat-card">
+    <h3 id="high-title">Precio máximo</h3>
+    <p id="high-price">{{ max_price if max_price is not none else "—" }}</p>
+</div>
+
+<div class="stat-card">
+    <h3 id="average-title">Precio medio</h3>
+    <p id="average-price">
+        {{ "%.2f"|format(average_price) if average_price is not none else "—" }}
+    </p>
+</div>
+
+<div class="stat-card">
+    <h3 id="low-title">Precio mínimo</h3>
+    <p id="low-price">{{ min_price if min_price is not none else "—" }}</p>
+</div>
+
+    <!-- Gráfico de precios -->
+    <div class="chart-container">
+
+        <h2>Evolución de los precios de la vivienda durante 10 años</h2>
+
+        <img
+    id="price-chart"
+    src="{{ url_for('static', filename=chart_path) }}"
+    alt="Gráfico de evolución de los precios de la vivienda"
+>
 
     </div>
+
+    <!-- Mapa interactivo de España -->
+    <div class="map-container">
+
+        <h2>Explorar las provincias de España</h2>
+
+        <p>
+            Haz clic en una provincia del mapa para consultar
+            sus datos históricos.
+        </p>
+
+        {{ map_html | safe }}
+
+        <!-- Tabla de datos históricos -->
+        <div class="table-container"
+             id="historical-section"
+             style="display: none;">
+
+            <h2 id="selected-province"></h2>
+
+            <div class="table-responsive">
+
+                <table id="historical-table">
+
+                    <thead>
+                        <tr>
+                            <th>Año</th>
+                            <th>Trimestre</th>
+                            <th>Valor</th>
+                            <th>Régimen</th>
+                            <th>Provincia</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historical-body"></tbody>
+
+                </table>
+
+            </div>
+
+            <p id="no-data" style="display:none;">
+                No hay datos históricos disponibles para esta provincia.
+            </p>
+
+        </div>
+
+    </div>
+    
+<script>
+    
+document.addEventListener("DOMContentLoaded", function () {
+
+    // عناصر الصفحة
+    const map = document.getElementById("spain-map");
+
+    const form = document.getElementById("filter-form");
+    const provinceSelect = document.getElementById("province");
+    const yearSelect = document.getElementById("year");
+    const regimeSelect = document.getElementById("regime");
+
+    const section = document.getElementById("historical-section");
+    const title = document.getElementById("selected-province");
+    const tbody = document.getElementById("historical-body");
+    const noData = document.getElementById("no-data");
+
+    const highPrice = document.getElementById("high-price");
+    const averagePrice = document.getElementById("average-price");
+    const lowPrice = document.getElementById("low-price");
+
+    const chart = document.getElementById("price-chart");
+
+    // التحقق من وجود الخريطة
+    if (!map || typeof map.on !== "function") {
+        console.error("No se ha podido inicializar el mapa interactivo.");
+        return;
+    }
+
+    // المحافظة المحددة حالياً
+    let selectedProvince = "";
+
+    // منع عرض نتائج طلب قديم إذا وصل بعد طلب أحدث
+    let latestRequest = 0;
+
+    function highlightProvinceOnMap(province) {
+
+        const traceIndex = map.data.findIndex(function (trace) {
+            return Array.isArray(trace.locations);
+        });
+
+        if (traceIndex === -1) {
+            console.error("No se ha encontrado la capa de provincias del mapa.");
+            return;
+        }
+
+        const provinceIndex = map.data[traceIndex].locations.indexOf(province);
+
+        if (province && provinceIndex === -1) {
+            console.error("La provincia seleccionada no está disponible en el mapa:", province);
+            return;
+        }
+
+        Plotly.restyle(map, {
+            selectedpoints: [province ? [provinceIndex] : null],
+            "selected.marker.opacity": [1],
+            "unselected.marker.opacity": [province ? 0.35 : 1]
+        }, [traceIndex]);
+    }
+
+    // الدالة المشتركة لتحديث لوحة البيانات
+    async function updateDashboard(province) {
+
+        if (!province) {
+            console.warn("Debe seleccionar una provincia.");
+            return;
+        }
+
+        selectedProvince = province;
+
+        const year = yearSelect.value;
+        const regime = regimeSelect.value;
+
+        const requestNumber = ++latestRequest;
+
+        const params = new URLSearchParams({
+            year: year,
+            regime: regime
+        });
+
+        try {
+
+            const response = await fetch(
+                "/api/province/" +
+                encodeURIComponent(province) +
+                "?" + params.toString()
+            );
+
+            if (!response.ok) {
+                throw new Error("No se han podido cargar los datos.");
+            }
+
+            const result = await response.json();
+
+            // تجاهل الطلب القديم إذا بدأ طلب أحدث
+            if (requestNumber !== latestRequest) {
+                return;
+            }
+
+            // تحديث الإحصائيات
+            highPrice.textContent =
+                result.statistics.high ?? "—";
+
+            averagePrice.textContent =
+                result.statistics.average !== null
+                    ? Number(result.statistics.average).toFixed(2)
+                    : "—";
+
+            lowPrice.textContent =
+                result.statistics.low ?? "—";
+
+            // تحديث عناوين الإحصائيات
+            document.getElementById("high-title").textContent =
+                "Precio máximo en " + result.statistics.location_name;
+
+            document.getElementById("average-title").textContent =
+                "Precio medio en " + result.statistics.location_name;
+
+            document.getElementById("low-title").textContent =
+                "Precio mínimo en " + result.statistics.location_name;
+
+            // تحديث صورة الشارت
+            chart.src = result.chart_url + "?t=" + Date.now();
+
+            // تحديث الجدول
+            section.style.display = "block";
+
+            title.textContent =
+                "Datos históricos de la vivienda - " + province;
+
+            tbody.replaceChildren();
+
+            noData.style.display = "none";
+
+            if (result.historical.length === 0) {
+
+                noData.textContent =
+                    "No hay datos históricos disponibles para esta provincia.";
+
+                noData.style.display = "block";
+
+            } else {
+
+                result.historical.forEach(function (property) {
+
+                    const row = document.createElement("tr");
+
+                    [
+                        property["Año"],
+                        property["Trimestre"],
+                        property["Valor"],
+                        property["Régimen"],
+                        property["Provincia"]
+                    ].forEach(function (value) {
+
+                        const cell = document.createElement("td");
+
+                        cell.textContent = value ?? "";
+
+                        row.appendChild(cell);
+
+                    });
+
+                    tbody.appendChild(row);
+
+                });
+
+            }
+
+        } catch (error) {
+
+            if (requestNumber !== latestRequest) {
+                return;
+            }
+
+            console.error(error);
+
+            noData.textContent =
+                "Error al cargar los datos. Por favor, inténtalo de nuevo.";
+
+            noData.style.display = "block";
+
+        }
+    }
+
+
+    // الحدث الأول: إرسال الفورم
+    form.addEventListener("submit", function (event) {
+
+        event.preventDefault();
+
+        const province = provinceSelect.value;
+
+        highlightProvinceOnMap(province);
+        updateDashboard(province);
+
+    });
+
+    provinceSelect.addEventListener("change", function () {
+        highlightProvinceOnMap(provinceSelect.value);
+    });
+
+
+    // الحدث الثاني: الضغط على الخريطة
+    map.on("plotly_click", function (event) {
+
+        if (!event.points || event.points.length === 0) {
+            return;
+        }
+
+        const province = event.points[0].location;
+
+        // تحديث اختيار المحافظة في الفورم
+        provinceSelect.value = province;
+
+        highlightProvinceOnMap(province);
+
+        // استدعاء نفس دالة التحديث
+        updateDashboard(province);
+
+    });
+
+});
+</script>
 
 </body>
 </html>
